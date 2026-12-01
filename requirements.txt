@@ -1,0 +1,3 @@
+duckdb==2.0.1      # read client warehouses (read-only)
+requests==2.34.2   # Teams webhook
+tzdata==2026.6     # time zone data for zoneinfo on Windows (Australia/Melbourne)

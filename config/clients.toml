@@ -1,0 +1,54 @@
+# Clients checked by the morning note. Add a client by adding a [[client]] block:
+# no code change is needed (CLAUDE.md). Relative paths are relative to the client's root.
+# ${VARIABLE} or %VARIABLE% are read from the environment; an unset one is an error.
+# No secrets here: the Teams webhook URL comes only from the environment.
+
+[defaults]
+max_age_hours = 24   # last dbt build older than this needs attention (also the file-group default)
+row_drop_pct = 20    # a table more than this % smaller than the previous run needs attention
+
+[[client]]
+id = "southbank"
+name = "Southbank Homewares"
+warehouse = "duckdb"                     # opened read-only
+root = "D:/Projects/margin-dashboard"
+warehouse_path = "data/warehouse.duckdb"
+dbt_project_dir = "."                    # run results: <dbt_project_dir>/target/run_results.json
+
+
+# Warehouse tables to count and compare with the previous run: the 11 marts.
+tables = [
+  "main.dim_account", "main.dim_date", "main.dim_employee", "main.dim_location",
+  "main.dim_product", "main.fct_channel_fees", "main.fct_labour_shifts", "main.fct_sales",
+  "main.rpt_pnl_lines", "main.rpt_reconciliation_payroll", "main.rpt_reconciliation_xero",
+]
+
+# Listed first in the note if they fail, and flagged if missing from the last run.
+critical_tests = ["assert_xero_reconciles", "assert_payroll_reconciles"]
+
+# Input files, grouped by how often they arrive. Each group is checked for freshness
+# (oldest file modified time vs its max age) and each file is counted (data rows).
+# Give max_age_hours or max_age_days; without either, the client's max_age_hours applies.
+[[client.file_groups]]
+label = "Raw system exports"
+paths = ["data/raw/*.csv"]
+max_age_hours = 24             # exported nightly
+
+[[client.file_groups]]
+label = "Xero P&L (client records)"
+paths = ["data/client_records/*.csv"]
+max_age_days = 35              # the client's own record, updated at month close
+
+# Shown for information only. Southbank's synthetic data ends 30 Jun 2026, so these are
+# never judged against today's date.
+[[client.info_queries]]
+label = "Sales up to"
+sql = "SELECT MAX(event_date) FROM main.fct_sales"
+
+[[client.info_queries]]
+label = "Labour shifts up to"
+sql = "SELECT MAX(shift_date) FROM main.fct_labour_shifts"
+
+[[client.info_queries]]
+label = "Xero P&L lines explained by approved exceptions"
+sql = "SELECT COUNT(*) FROM main.rpt_reconciliation_xero WHERE status = 'Explained'"

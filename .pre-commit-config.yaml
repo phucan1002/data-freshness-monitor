@@ -1,0 +1,15 @@
+# Secret scanning before every commit (CLAUDE.md rule 2: the Teams webhook URL is a secret).
+# Setup (once per clone, venv active):
+#   pip install -r requirements-dev.txt
+#   pre-commit install
+# Needs the gitleaks binary on PATH (D:\Tools\gitleaks on this laptop).
+# gitleaks-system runs that local binary on the staged changes; a finding blocks the commit.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system
+        # The upstream hook does not set this, so pre-commit appends the staged file names
+        # and `gitleaks git` (one path at most) fails with a usage error on EVERY commit.
+        # It scans the staged changes itself (--staged), so no file names are needed.
+        pass_filenames: false

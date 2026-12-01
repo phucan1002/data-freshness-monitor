@@ -25,8 +25,12 @@ change only, never a code change.** If a new client seems to need code, stop and
 ### Checks
 
 1. **Freshness:** the last dbt build (`target/run_results.json` `generated_at`) is within
-   24 hours, AND every raw export file was modified within 24 hours. Each source's max
-   business date is reported as information only (Southbank's data ends 30 Jun 2026).
+   24 hours, AND each **file group** is within its own max age (oldest file modified
+   time). Groups exist because sources arrive at different rhythms: Southbank's raw
+   exports nightly (24 hours), its Xero P&L, the client's own record, only at month close
+   (35 days). One rule for every file would flag stale every day and teach the founder to
+   ignore alerts. Each source's max business date is reported as information only
+   (Southbank's data ends 30 Jun 2026).
 2. **Row counts:** each configured table compared with the previous run. A drop of more
    than 20% needs attention. The first run records a baseline.
 3. **dbt tests:** results from the client's last run. Any failure or error needs

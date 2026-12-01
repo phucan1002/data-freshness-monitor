@@ -1,0 +1,4 @@
+# Tool settings only (the project is run from the repo root, not installed).
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
