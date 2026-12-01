@@ -105,6 +105,8 @@ def _counts(result: CheckResult) -> str:
     details = [d for d in result.details if d.status != INFO]
     ok = sum(d.status == OK for d in details)
     first = sum(d.status == BASELINE for d in details)
+    if first == len(details):
+        return f"first check for all {first}, nothing to compare yet"
     parts = [f"{ok} of {len(details)} OK"]
     if first:
         parts.append(f"{first} first check, nothing to compare yet")
@@ -141,8 +143,13 @@ def render_markdown(results: list[CheckResult], config: Config, now: datetime) -
                 lines += ["", f"**{title}**", ""]
                 lines += [f"- {d.subject}: {d.message}" for d in r.details] or ["- (none)"]
                 continue
-            lines += ["", f"**{title}** · {LABEL[r.status]} ({_counts(r)})", ""]
-            lines += [f"- {LABEL[d.status]} · {d.subject}: {d.message}" for d in r.details]
+            counts = _counts(r)
+            heading = (counts[0].upper() + counts[1:] if counts.startswith("first check for all")
+                       else f"{LABEL[r.status]} ({counts})")
+            lines += ["", f"**{title}** · {heading}", ""]
+            # A first-check line already says so in its message; no prefix to repeat it.
+            lines += [f"- {d.subject}: {d.message}" if d.status == BASELINE
+                      else f"- {LABEL[d.status]} · {d.subject}: {d.message}" for d in r.details]
     lines += ["", f"_Written {melbourne(now)} by data-freshness-monitor. Times are Melbourne time._", ""]
     return "\n".join(lines)
 

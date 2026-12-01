@@ -58,6 +58,13 @@ change only, never a code change.** If a new client seems to need code, stop and
   run happens when the laptop wakes; the app's own gate still stops it from sending
   before 07:00 Melbourne or twice on the same Melbourne date.
 
+### Running
+
+`python -m freshness_monitor run [--config config/clients.toml] [--send]`. It posts only
+with BOTH `--send` and `TEAMS_WEBHOOK_URL`, at most once per Melbourne date and not before
+07:00 Melbourne; otherwise it's a dry run. Exit codes: 0 all OK (or first check),
+1 needs attention, 2 error (including a failed post).
+
 ## Rules
 
 1. **Client repos are read-only.** Never run dbt, write files or change anything in a
