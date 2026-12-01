@@ -26,6 +26,10 @@ tables = [
 # Listed first in the note if they fail, and flagged if missing from the last run.
 critical_tests = ["assert_xero_reconciles", "assert_payroll_reconciles"]
 
+# ---- Client-level keys must go ABOVE this line. ----
+# TOML puts every key written after a [[client.file_groups]] header inside that group,
+# not the client (the loader then rejects it as an unknown group key).
+#
 # Input files, grouped by how often they arrive. Each group is checked for freshness
 # (oldest file modified time vs its max age) and each file is counted (data rows).
 # Give max_age_hours or max_age_days; without either, the client's max_age_hours applies.
