@@ -31,11 +31,16 @@ change only, never a code change.** If a new client seems to need code, stop and
    (35 days). One rule for every file would flag stale every day and teach the founder to
    ignore alerts. Each source's max business date is reported as information only
    (Southbank's data ends 30 Jun 2026).
-2. **Row counts:** each configured table compared with the previous run. A drop of more
-   than 20% needs attention. The first run records a baseline.
-3. **dbt tests:** results from the client's last run. Any failure or error needs
-   attention; the configured critical tests (reconciliation) are listed first, and a
-   critical test missing from the run also needs attention.
+2. **Row counts:** each configured table and each input file compared with the last
+   accepted count. A drop of more than 20% needs attention and keeps the old baseline.
+   The first count is BASELINE, never OK. A table or file with a baseline that is missing
+   today needs attention and keeps its baseline; only removing it from the config stops
+   the check (its baseline is then dropped with an INFO line). A configured table never
+   seen in the warehouse is an error for that table.
+3. **dbt tests:** results from the client's last run. A critical test (reconciliation)
+   is OK only with an explicit `pass`; missing, skipped or anything else needs attention.
+   Other failures are listed.
+4. **Info queries:** shown as INFO only; never change a client's status.
 
 ### Output
 
@@ -85,8 +90,9 @@ change only, never a code change.** If a new client seems to need code, stop and
 - Python 3.14, venv at `.venv` on D:
 - `duckdb` (read client warehouses), `requests` (Teams), `tzdata` (time zones on Windows)
 - Config in TOML (`tomllib`, standard library)
-- State in `state/history.duckdb` (gitignored): previous row counts and the date of the
-  last note sent
+- State in `state/baselines.json` (gitignored): the last **accepted** row count per table
+  and file (a flagged drop keeps the old baseline), later also the date of the last note
+  sent. Always written atomically (temp file, then `os.replace`).
 - `pytest`; gitleaks pre-commit hook
 
 ### Environment
