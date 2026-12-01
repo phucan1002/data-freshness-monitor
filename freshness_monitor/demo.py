@@ -7,6 +7,7 @@
     python -m freshness_monitor.demo missing-file    one export file missing
     python -m freshness_monitor.demo failed-test     the reconciliation test failed
     python -m freshness_monitor.demo missing-test    the reconciliation test is not in the run
+    python -m freshness_monitor.demo bad-morning     stale exports + failed test + 30% fewer orders
 
 Everything lives in demo/ (gitignored): demo/clients.toml, demo/state/baselines.json and
 the client itself in demo/client/. It never reads or writes config/clients.toml, state/
@@ -41,7 +42,8 @@ DEMO_DIR = REPO / "demo"
 SEED = 20260601
 ORDERS, PRODUCTS, REFUNDS = 300, 24, 30
 CRITICAL = "assert_ledger_reconciles"
-SCENARIOS = ("fresh", "stale-exports", "row-drop", "missing-file", "failed-test", "missing-test")
+SCENARIOS = ("fresh", "stale-exports", "row-drop", "missing-file", "failed-test", "missing-test",
+             "bad-morning")
 
 CONFIG = """# Demo client (synthetic). Written by `python -m freshness_monitor.demo`; do not edit.
 [[client]]
@@ -237,6 +239,11 @@ def run_scenario(name: str, paths: DemoPaths, now: datetime) -> tuple[list[str],
         build(paths, now, critical_status=None)
         changes.append(f"Clean build, but {CRITICAL} is not in the dbt run results "
                        "(as if it was deselected or deleted).")
+    elif name == "bad-morning":
+        build(paths, now, exports_age=timedelta(days=3), critical_status="fail", orders_fraction=0.7)
+        changes.append("Clean build, then three problems at once: shop exports 3 days old, "
+                       f"{CRITICAL} failed, and 30% fewer orders in the warehouse "
+                       "(shows the root-cause order in the note).")
     return changes, _check(paths, now)
 
 

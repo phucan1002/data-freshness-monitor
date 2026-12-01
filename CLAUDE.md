@@ -17,7 +17,7 @@ Every change should serve this question. If a piece of work doesn't move it forw
 
 | Client | Repo | Warehouse |
 |---|---|---|
-| Southbank Homewares | `D:\Projects\margin-dashboard` | DuckDB (`data/warehouse.duckdb`) |
+| Southbank Homewares | `margin-dashboard`, a sibling folder (path in `config/clients.toml`) | DuckDB (`data/warehouse.duckdb`) |
 
 Clients are defined in `config/clients.toml` only. **Adding a client must need a config
 change only, never a code change.** If a new client seems to need code, stop and say why.

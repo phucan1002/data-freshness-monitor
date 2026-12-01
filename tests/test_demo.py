@@ -10,10 +10,11 @@ import pytest
 from conftest import NOW
 from freshness_monitor import demo
 from freshness_monitor.checks import ATTENTION, BASELINE, INFO, OK
+from freshness_monitor.config import load_config
 from freshness_monitor.runner import client_status
 
 REPO = Path(__file__).resolve().parents[1]
-MARGIN_DASHBOARD = Path("D:/Projects/margin-dashboard")
+MARGIN_DASHBOARD = load_config(REPO / "config" / "clients.toml").client("southbank").root
 
 
 @pytest.fixture
@@ -151,3 +152,10 @@ def test_an_old_demo_config_is_replaced(paths):
     paths.config.write_text("# old config\n", encoding="utf-8")
     scenario("fresh", paths)
     assert "Ledger lines matched" in paths.config.read_text(encoding="utf-8")
+
+
+def test_bad_morning_has_all_three_problems(paths):
+    _, results = scenario("bad-morning", paths)
+    assert set(problems(results)) == {("freshness", "Shop exports"),
+                                      ("dbt_tests", demo.CRITICAL),
+                                      ("row_counts", "main.fct_orders")}

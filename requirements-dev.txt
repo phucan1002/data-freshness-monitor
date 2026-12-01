@@ -1,3 +1,4 @@
 -r requirements.txt
 pytest==9.2.0
 pre-commit==4.7.0    # gitleaks hook: pre-commit install (needs gitleaks on PATH)
+playwright==1.65.2   # scripts/take_screenshots.py (README images)

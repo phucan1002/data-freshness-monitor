@@ -73,7 +73,8 @@ def error_for(tmp_path: Path, text: str) -> str:
 def test_real_config_loads_southbank():
     config = load_config(REPO / "config" / "clients.toml")
     southbank = config.client("southbank")
-    root = Path("D:/Projects/margin-dashboard")
+    root = southbank.root                 # the only machine path, kept in the config
+    assert root.name == "margin-dashboard" and root.is_absolute()
     assert southbank.name == "Southbank Homewares"
     assert southbank.warehouse_path == root / "data" / "warehouse.duckdb"
     assert southbank.run_results_path == root / "target" / "run_results.json"

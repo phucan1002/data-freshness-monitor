@@ -13,3 +13,6 @@ reports/
 
 # Synthetic demo client (python -m freshness_monitor.demo reset)
 demo/
+
+# Scheduler run logs (scripts/run_monitor.ps1)
+logs/
