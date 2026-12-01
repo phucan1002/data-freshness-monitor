@@ -35,7 +35,7 @@ def test_fresh_is_ok_and_says_baselines_were_recorded_first(paths):
     changes, results = scenario("fresh", paths)
     assert client_status(results, "demo") == OK
     assert problems(results) == {}
-    assert changes[0].startswith("No baselines yet")
+    assert changes[0].startswith("Nothing counted yet")
     # Second time: baselines exist, no extra first count.
     changes, results = scenario("fresh", paths, NOW + timedelta(days=1))
     assert len(changes) == 1 and client_status(results, "demo") == OK
@@ -143,3 +143,11 @@ def test_data_is_small_and_the_same_every_time():
     assert first == second
     orders, products, refunds = first
     assert (len(orders), len(products), len(refunds)) == (300, 24, 30)
+
+
+def test_an_old_demo_config_is_replaced(paths):
+    # A demo folder made by an older version must not keep its old config.
+    paths.base.mkdir(parents=True)
+    paths.config.write_text("# old config\n", encoding="utf-8")
+    scenario("fresh", paths)
+    assert "Ledger lines matched" in paths.config.read_text(encoding="utf-8")

@@ -37,7 +37,7 @@ def test_first_run_records_a_baseline_and_is_not_ok(client):
     assert result.status == BASELINE
     assert all(d.status == BASELINE for d in result.details)
     d = by_subject(result)["main.fct_orders"]
-    assert d.message == "100 rows. First count: baseline recorded, comparison starts next run."
+    assert d.message == "100 rows. First check, nothing to compare yet; compared from the next run."
     assert baselines["tables"]["main.fct_orders"]["count"] == 100
     assert baselines["tables"]["main.dim_customer"]["count"] == 20
     assert baselines["files"] == {"exports/orders.csv": {"count": 50, "recorded_at": "2026-11-30T21:00:00Z"},
@@ -93,7 +93,7 @@ def test_flagged_drop_keeps_the_old_baseline_and_next_day_is_still_flagged(clien
     result2, day2 = run(client, day1, NOW + DAY)
     d2 = by_subject(result2)["main.fct_orders"]
     assert d2.status == ATTENTION
-    assert "70 rows, down 30.0% from 100" in d2.message and "baseline stays at 100" in d2.message
+    assert "70 rows, down 30.0% from 100" in d2.message and "next run is still compared with 100" in d2.message
     assert day2["tables"]["main.fct_orders"] == day1["tables"]["main.fct_orders"]
 
     result3, day3 = run(client, day2, NOW + 2 * DAY)           # day 3: still 70
@@ -164,7 +164,7 @@ def test_table_seen_before_and_missing_today_needs_attention(client):
     assert d["main.dim_customer"].status == ATTENTION
     assert d["main.dim_customer"].message == (
         "Expected table missing: main.dim_customer, last seen with 20 rows "
-        "(last accepted count, Tue 01 Dec 2026 08:00 AEDT). The baseline is kept.")
+        "(last accepted count, Tue 01 Dec 2026 08:00 AEDT). Still expected; checked again next run.")
     assert d["main.fct_orders"].status == OK
     assert day2["tables"]["main.dim_customer"] == day1["tables"]["main.dim_customer"]
 
@@ -201,7 +201,7 @@ def test_file_removed_from_config_drops_its_baseline_with_an_info_line(client):
     d = by_subject(result2)["exports/refunds.csv"]
     assert d.status == INFO
     assert d.message == ("No longer in the config: file exports/refunds.csv. "
-                         "Its baseline (40 rows) was removed.")
+                         "It is no longer checked (last count 40 rows).")
     assert result2.status == OK                                  # INFO changes nothing
     assert "exports/refunds.csv" not in day2["files"]
 

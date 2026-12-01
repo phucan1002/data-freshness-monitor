@@ -188,6 +188,24 @@ def test_info_query_needs_label_and_sql(tmp_path):
     assert "info_queries[0]" in error_for(tmp_path, text)
 
 
+def test_info_query_share_defaults_to_false(tmp_path):
+    text = (CLIENT_A + '[[client.info_queries]]\nlabel = "A"\nsql = "SELECT 1"\n'
+            '[[client.info_queries]]\nlabel = "B"\nsql = "SELECT 2"\nshare = true\n')
+    queries = load_config(write(tmp_path, text)).client("acme").info_queries
+    assert [(q.label, q.share) for q in queries] == [("A", False), ("B", True)]
+
+
+@pytest.mark.parametrize("value", ['"yes"', "1", '"true"'])
+def test_info_query_share_must_be_a_boolean(tmp_path, value):
+    text = CLIENT_A + f'[[client.info_queries]]\nlabel = "A"\nsql = "SELECT 1"\nshare = {value}\n'
+    assert "info_queries[0].share: must be true or false" in error_for(tmp_path, text)
+
+
+def test_info_query_labels_are_unique(tmp_path):
+    text = CLIENT_A + '[[client.info_queries]]\nlabel = "A"\nsql = "SELECT 1"\n' * 2
+    assert "label 'A' is used by another info query" in error_for(tmp_path, text)
+
+
 def test_no_clients(tmp_path):
     assert "missing required key(s) ['client']" in error_for(tmp_path, "[defaults]\n")
 

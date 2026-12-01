@@ -205,7 +205,7 @@ def _compare(subject: str, count: int, previous: dict | None, client: Client,
     accepted = {"count": count, "recorded_at": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
     if previous is None:
         return (Detail(subject, BASELINE,
-                       f"{count:,} rows. First count: baseline recorded, comparison starts "
+                       f"{count:,} rows. First check, nothing to compare yet; compared from the "
                        "next run."), accepted)
     before = previous["count"]
     when = melbourne(datetime.fromisoformat(previous["recorded_at"]))
@@ -216,7 +216,7 @@ def _compare(subject: str, count: int, previous: dict | None, client: Client,
         return (Detail(subject, ATTENTION,
                        f"{count:,} rows, down {-change:.1f}% from {before:,} (last accepted "
                        f"count, {when}): more than the {client.row_drop_pct:g}% limit. The "
-                       f"baseline stays at {before:,}."), previous)
+                       f"next run is still compared with {before:,}."), previous)
     return Detail(subject, OK, f"{count:,} rows ({change:+.1f}% vs {before:,})."), accepted
 
 
@@ -225,13 +225,13 @@ def _last_seen(kind: str, name: str, baseline: dict) -> Detail:
     when = melbourne(datetime.fromisoformat(baseline["recorded_at"]))
     return Detail(name, ATTENTION,
                   f"Expected {kind} missing: {name}, last seen with {baseline['count']:,} rows "
-                  f"(last accepted count, {when}). The baseline is kept.")
+                  f"(last accepted count, {when}). Still expected; checked again next run.")
 
 
 def _removed(kind: str, name: str, baseline: dict) -> Detail:
     return Detail(name, INFO,
-                  f"No longer in the config: {kind} {name}. Its baseline "
-                  f"({baseline['count']:,} rows) was removed.")
+                  f"No longer in the config: {kind} {name}. It is no longer checked (last count "
+                  f"{baseline['count']:,} rows).")
 
 
 def _in_config(client: Client, name: str) -> bool:

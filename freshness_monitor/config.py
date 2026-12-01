@@ -32,9 +32,14 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class InfoQuery:
-    """A scalar query shown in the note for information only (never OK/attention)."""
+    """A scalar query shown in the note for information only (never OK/attention).
+
+    Its value is always in the local markdown note. It goes into the Teams card only if
+    share = true (default false): values can be money or pay (docs/DECISIONS.md, correction 15).
+    """
     label: str
     sql: str
+    share: bool = False
 
 
 @dataclass(frozen=True)
@@ -223,10 +228,15 @@ def _client(raw: dict, index: int, defaults: dict) -> Client:
         qwhere = f"{where}.info_queries[{i}]"
         if not isinstance(q, dict):
             raise ConfigError(f"{qwhere}: must be a table with label and sql")
-        _check_keys(q, {"label", "sql"}, {"label", "sql"}, qwhere)
+        _check_keys(q, {"label", "sql", "share"}, {"label", "sql"}, qwhere)
         if not all(isinstance(q[k], str) and q[k].strip() for k in ("label", "sql")):
             raise ConfigError(f"{qwhere}: label and sql must be non-empty strings")
-        info.append(InfoQuery(label=q["label"], sql=q["sql"]))
+        share = q.get("share", False)
+        if not isinstance(share, bool):
+            raise ConfigError(f"{qwhere}.share: must be true or false (got {share!r})")
+        if any(existing.label == q["label"] for existing in info):
+            raise ConfigError(f"{qwhere}: label '{q['label']}' is used by another info query")
+        info.append(InfoQuery(label=q["label"], sql=q["sql"], share=share))
 
     thresholds = _threshold_rules(raw, where, defaults)
     return Client(

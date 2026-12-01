@@ -32,6 +32,7 @@ import duckdb
 
 from freshness_monitor.checks import BASELINE, OK, CheckResult, melbourne
 from freshness_monitor.config import load_config
+from freshness_monitor.report import write_outputs
 from freshness_monitor.runner import client_status, run_checks
 from freshness_monitor.state import client_baselines, load_state, save_state
 
@@ -67,6 +68,11 @@ max_age_days = 35
 [[client.info_queries]]
 label = "Orders up to"
 sql = "SELECT MAX(order_date) FROM main.fct_orders"
+
+[[client.info_queries]]
+label = "Ledger lines matched"
+sql = "SELECT COUNT(*) FROM main.rpt_ledger_reconciliation WHERE status = 'Matched'"
+share = true   # a count, safe for the Teams card
 """
 
 
@@ -80,6 +86,7 @@ class DemoPaths:
         self.client = base / "client"
         self.config = base / "clients.toml"
         self.state = base / "state" / "baselines.json"
+        self.reports = base / "reports"
 
 
 # --- synthetic data -------------------------------------------------------------------
@@ -175,7 +182,8 @@ def reset(paths: DemoPaths) -> list[str]:
     shutil.rmtree(paths.base, ignore_errors=True)
     write_config(paths)
     build(paths, datetime.now(UTC))
-    return [f"Rebuilt {paths.base.name}/ from scratch: config, a clean client build, no baselines."]
+    return [f"Rebuilt {paths.base.name}/ from scratch: config and a clean client build. "
+            "Nothing has been counted yet."]
 
 
 def _check(paths: DemoPaths, now: datetime) -> list[CheckResult]:
@@ -190,21 +198,23 @@ def run_scenario(name: str, paths: DemoPaths, now: datetime) -> tuple[list[str],
     Returns what was changed (plain English) and the results."""
     if name not in SCENARIOS:
         raise ValueError(f"Unknown scenario '{name}'. Choose from: {', '.join(SCENARIOS)}")
-    if not paths.config.exists():
-        write_config(paths)
+    # Always rewritten: the config is generated ("do not edit"), so a demo folder made by
+    # an older version picks up the current definition instead of silently keeping the old one.
+    write_config(paths)
     changes: list[str] = []
     has_baselines = bool(client_baselines(load_state(paths.state), "demo")["tables"])
 
     if name == "row-drop" and not has_baselines:
         build(paths, now)
-        changes.append(f"Clean build ({ORDERS} orders) and first count: baselines recorded. "
+        changes.append(f"Clean build ({ORDERS} orders), counted for the first time. "
                        "Run row-drop again to see the drop.")
         return changes, _check(paths, now)
 
     if not has_baselines:
         build(paths, now)
         _check(paths, now)
-        changes.append("No baselines yet, so a clean build was counted first to record them.")
+        changes.append("Nothing counted yet, so a clean build was counted first to have "
+                       "something to compare with.")
 
     if name == "fresh":
         build(paths, now)
@@ -263,6 +273,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     changes, results = run_scenario(args.scenario, paths, now)
     print(render(args.scenario, changes, results, now))
+    note, card = write_outputs(paths.reports, results, load_config(paths.config), now)
+    print(f"Note: {note.relative_to(REPO).as_posix()}   Teams card (dry run): "
+          f"{card.relative_to(REPO).as_posix()}")
     return 0
 
 
