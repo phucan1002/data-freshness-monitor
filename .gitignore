@@ -10,3 +10,6 @@ __pycache__/
 # Runtime output: can contain client figures
 state/
 reports/
+
+# Synthetic demo client (python -m freshness_monitor.demo reset)
+demo/
