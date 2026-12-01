@@ -1,0 +1,12 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets: the Teams webhook URL lives here or in the environment, never in git
+.env
+
+# Runtime output: can contain client figures
+state/
+reports/
